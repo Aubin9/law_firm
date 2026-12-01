@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
 import { PwaRegister } from "@/components/pwa/pwa-register";
 
+export const dynamic = "force-dynamic";
+
 export default async function AppLayout({
   children,
   params,

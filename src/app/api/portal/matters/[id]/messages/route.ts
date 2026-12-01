@@ -6,6 +6,8 @@ import {
   sendClientPortalMessage,
 } from "@/server/portal";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(
   req: NextRequest,
   { params }: { params: { id: string } }

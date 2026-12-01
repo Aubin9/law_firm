@@ -11,6 +11,18 @@ export const auth = betterAuth({
   }),
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
+  trustedOrigins: Array.from(
+    new Set(
+      [
+        env.APP_URL,
+        env.BETTER_AUTH_URL,
+        process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+        process.env.VERCEL_PROJECT_PRODUCTION_URL
+          ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+          : undefined,
+      ].filter((u): u is string => Boolean(u))
+    )
+  ),
   emailAndPassword: {
     enabled: true,
     password: {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPortalSession, listClientMatters, PORTAL_COOKIE_NAME } from "@/server/portal";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   const rawToken = req.cookies.get(PORTAL_COOKIE_NAME)?.value;
   const portalSession = await getPortalSession(rawToken);

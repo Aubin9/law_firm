@@ -18,11 +18,11 @@ const cspHeader = `
 `.replace(/\s{2,}/g, ' ').trim();
 
 const nextConfig = {
-  output: "standalone",
+  ...(process.env.VERCEL ? {} : { output: "standalone" }),
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: {
-    serverComponentsExternalPackages: ["@node-rs/argon2", "@prisma/client", "prisma"],
+    serverComponentsExternalPackages: ["@node-rs/argon2", "@prisma/client", "prisma", "better-auth"],
   },
   // Telemetry is also disabled via NEXT_TELEMETRY_DISABLED=1 in env
   async headers() {

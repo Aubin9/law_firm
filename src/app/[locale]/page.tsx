@@ -1,6 +1,8 @@
 import { getServerSession } from "@/server/auth/session";
 import { redirect } from "next/navigation";
 
+export const dynamic = "force-dynamic";
+
 export default async function LocaleHomePage({
   params,
 }: {

@@ -5,6 +5,8 @@ import {
   PORTAL_COOKIE_NAME,
 } from "@/server/portal";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
   const rl = checkPortalRateLimit(`portal:login:${ip}`, 10, 15 * 60 * 1000);

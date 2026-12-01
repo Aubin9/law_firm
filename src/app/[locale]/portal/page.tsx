@@ -14,13 +14,13 @@ export default async function PortalDashboardPage({
   params: { locale: string };
 }) {
   const locale = params.locale === "en" ? "en" : "fr";
-  const enabled = await isPortalEnabled();
-  if (!enabled) {
+  const portalSession = await getPortalSessionFromCookies();
+  if (!portalSession) {
     redirect(`/${locale}/portal/login`);
   }
 
-  const portalSession = await getPortalSessionFromCookies();
-  if (!portalSession) {
+  const enabled = await isPortalEnabled();
+  if (!enabled) {
     redirect(`/${locale}/portal/login`);
   }
 

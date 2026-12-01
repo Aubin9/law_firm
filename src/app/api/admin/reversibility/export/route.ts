@@ -3,6 +3,8 @@ import { getServerSession } from "@/server/auth/session";
 import { buildGlobalReversibilityExport } from "@/server/services/reversibility-export-service";
 import { ForbiddenError } from "@/server/auth/errors";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(_request: NextRequest) {
   const session = await getServerSession();
   if (!session) {

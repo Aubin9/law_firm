@@ -4,8 +4,9 @@
   "private": true,
   "description": "Internal practice management platform for law firm in Cameroon",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "prisma:migrate": "npx prisma migrate dev --name init",
     "worker": "tsx src/server/jobs/worker.ts",

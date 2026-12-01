@@ -3,6 +3,8 @@ import { getServerSession } from "@/server/auth/session";
 import { buildMatterExportArchive } from "@/server/services/reversibility-export-service";
 import { ForbiddenError, NotFoundError } from "@/server/auth/errors";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: { id: string } }

@@ -3,6 +3,8 @@ import { getServerSession } from "@/server/auth/session";
 import { getDocumentVersionFileForDownload } from "@/server/services/document-service";
 import { Readable } from "stream";
 
+export const dynamic = "force-dynamic";
+
 interface RouteParams {
   params: Promise<{
     id: string;

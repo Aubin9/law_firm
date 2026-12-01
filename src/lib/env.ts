@@ -5,6 +5,23 @@ const booleanString = z
   .transform((val) => val === "true" || val === "1")
   .or(z.boolean());
 
+function normalizeUrlString(raw: string | undefined, fallback: string): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
+function getVercelFallbackUrl(): string {
+  const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProdUrl) return normalizeUrlString(vercelProdUrl, "http://localhost:3000");
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) return normalizeUrlString(vercelUrl, "http://localhost:3000");
+  return "http://localhost:3000";
+}
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.string().url().default("http://localhost:3000"),
@@ -21,15 +38,19 @@ export const envSchema = z.object({
   SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(30),
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   LOGIN_LOCKOUT_MINUTES: z.coerce.number().int().positive().default(15),
-  TWO_FACTOR_REQUIRED_ROLES: z.string().default("PARTNER,LEAD_LAWYER,ASSOCIATE_LAWYER,TECHNICAL_ADMIN,FUNCTIONAL_ADMIN,ACCOUNTANT"),
+  TWO_FACTOR_REQUIRED_ROLES: z
+    .string()
+    .default("PARTNER,LEAD_LAWYER,ASSOCIATE_LAWYER,TECHNICAL_ADMIN,FUNCTIONAL_ADMIN,ACCOUNTANT"),
 
   // Storage
   STORAGE_PROVIDER: z.enum(["local", "cloudflare"]).default("local"),
   STORAGE_LOCAL_PATH: z.string().default("./storage"),
   STORAGE_MAX_UPLOAD_MB: z.coerce.number().int().positive().default(100),
-  STORAGE_ALLOWED_MIME: z.string().default(
-    "application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain"
-  ),
+  STORAGE_ALLOWED_MIME: z
+    .string()
+    .default(
+      "application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain"
+    ),
   CLOUDFLARE_R2_ACCOUNT_ID: z.string().optional(),
   CLOUDFLARE_R2_ACCESS_KEY_ID: z.string().optional(),
   CLOUDFLARE_R2_SECRET_ACCESS_KEY: z.string().optional(),
@@ -70,8 +91,36 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+function buildCleanProcessEnv(): Record<string, string | undefined> {
+  const cleaned: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      cleaned[key] = trimmed === "" ? undefined : trimmed;
+    } else {
+      cleaned[key] = undefined;
+    }
+  }
+
+  const fallbackUrl = getVercelFallbackUrl();
+  cleaned.APP_URL = normalizeUrlString(cleaned.APP_URL, fallbackUrl);
+  cleaned.BETTER_AUTH_URL = normalizeUrlString(cleaned.BETTER_AUTH_URL, cleaned.APP_URL);
+
+  // During `next build` ("Collecting page data"), Next.js imports route modules
+  // before runtime secrets may be injected on CI/Vercel build containers.
+  const isBuildPhase =
+    process.env.NEXT_PHASE === "phase-production-build" ||
+    process.env.npm_lifecycle_event === "build";
+
+  if (!cleaned.DATABASE_URL && isBuildPhase) {
+    cleaned.DATABASE_URL = "postgresql://build:build@localhost:5432/lawfirm_build";
+  }
+
+  return cleaned;
+}
+
 function validateEnv(): Env {
-  const result = envSchema.safeParse(process.env);
+  const result = envSchema.safeParse(buildCleanProcessEnv());
   if (!result.success) {
     console.error("❌ Invalid environment variables:");
     for (const error of result.error.errors) {
@@ -86,4 +135,3 @@ function validateEnv(): Env {
 }
 
 export const env = validateEnv();
-

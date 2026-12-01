@@ -6,6 +6,8 @@ import {
   PORTAL_COOKIE_NAME,
 } from "@/server/portal";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(
   req: NextRequest,
   { params }: { params: { versionId: string } }

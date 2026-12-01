@@ -1,6 +1,6 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
-import { Readable } from "stream";
 
 export interface StorageProvider {
   put(key: string, data: Buffer | Uint8Array, mimeType: string): Promise<void>;
@@ -10,22 +10,40 @@ export interface StorageProvider {
   getBuffer(key: string): Promise<Buffer>;
 }
 
+function resolveDefaultStorageDir(explicitBaseDir?: string): string {
+  if (explicitBaseDir) {
+    return explicitBaseDir;
+  }
+
+  const configured = process.env.STORAGE_LOCAL_PATH?.trim();
+
+  // On Vercel Serverless, process.cwd() (/var/task) is read-only; only os.tmpdir() (/tmp) is writable.
+  if (process.env.VERCEL) {
+    if (configured && configured.startsWith("/tmp")) {
+      return configured;
+    }
+    return path.join(os.tmpdir(), "storage_data");
+  }
+
+  return configured || path.join(process.cwd(), "storage_data");
+}
+
 /**
  * Local Disk Storage Provider
  * Implements data residency compliance for Cameroon Law n° 2024/017.
  * Files are stored under opaque UUID keys with no public URL access.
+ * Directory creation is strictly lazy (never executed at module import / Next.js build time).
  */
 export class LocalDiskStorageProvider implements StorageProvider {
   private baseDir: string;
 
   constructor(baseDir?: string) {
-    this.baseDir =
-      baseDir ||
-      process.env.STORAGE_LOCAL_PATH ||
-      path.join(process.cwd(), "storage_data");
+    this.baseDir = resolveDefaultStorageDir(baseDir);
+  }
 
+  private async ensureBaseDir(): Promise<void> {
     if (!fs.existsSync(this.baseDir)) {
-      fs.mkdirSync(this.baseDir, { recursive: true });
+      await fs.promises.mkdir(this.baseDir, { recursive: true });
     }
   }
 
@@ -36,6 +54,7 @@ export class LocalDiskStorageProvider implements StorageProvider {
   }
 
   async put(key: string, data: Buffer | Uint8Array): Promise<void> {
+    await this.ensureBaseDir();
     const filePath = this.resolvePath(key);
     await fs.promises.writeFile(filePath, data);
   }
@@ -69,5 +88,5 @@ export class LocalDiskStorageProvider implements StorageProvider {
   }
 }
 
-// Global singleton instance
+// Global singleton instance (zero filesystem side-effects on import)
 export const storageProvider: StorageProvider = new LocalDiskStorageProvider();
